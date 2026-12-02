@@ -58,6 +58,10 @@ static void handleCommand(const String& cmd) {
     for (int i = 0; i < 6; i++)
       Serial.printf("persona %d: week %lu min, all time %lu min\n", i,
                     (unsigned long)practice::week(i), (unsigned long)practice::allTime(i));
+  } else if (cmd == "backuppractice") {
+    practice::backupDump();
+  } else if (cmd.startsWith("restorepractice ")) {
+    practice::restoreBlobs(cmd.c_str() + strlen("restorepractice "));
   } else if (cmd == "dumpfb") {
     ui::dumpFb();  // huge hex line: echoing it back would double the output
   } else if (cmd.startsWith("paint ")) {

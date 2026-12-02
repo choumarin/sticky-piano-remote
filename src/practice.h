@@ -22,5 +22,7 @@ bool clockValid();                // false: nothing accrues, chip says "clock no
 void powerOffFlush();             // credit + store (called before deep sleep)
 void wipe();                      // reset all practice counters (serial command)
 void dumpState();                 // internal flags for diagnostics (serial)
+void backupDump();                // buckets + selection as text (serial; AGENTS.md rule)
+bool restoreBlobs(const char* args);  // write a backuppractice capture back
 
 }  // namespace practice
