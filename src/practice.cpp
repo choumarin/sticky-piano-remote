@@ -147,6 +147,8 @@ uint32_t sessionMinutes() {
   return sessionOpen ? playedMs / 60000 : lastSessionMin;
 }
 
+bool inSession() { return sessionOpen; }
+
 uint32_t week(int p) { return (p >= 0 && p < kPersonaCount) ? buckets[p].weekMinutes : 0; }
 uint32_t allTime(int p) { return (p >= 0 && p < kPersonaCount) ? buckets[p].allTime : 0; }
 

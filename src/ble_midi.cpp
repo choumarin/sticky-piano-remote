@@ -319,6 +319,21 @@ void begin() {
 
 State state() { return st; }
 bool connected() { return linkUp; }
+
+// Collapsed availability, computed at read time on purpose: onDisconnect
+// writes st directly (bypassing setState), so a cached cause would go stale
+// exactly on the link-drop path — the banner's primary use case.
+Cause cause() {
+  switch (st) {
+    case State::Off: return Cause::Off;
+    case State::Scanning: return Cause::Searching;
+    case State::Connecting: return Cause::Connecting;
+    case State::Connected: return Cause::Connected;
+    case State::Idle: break;
+  }
+  if (!autoConnect) return Cause::NotConnected;
+  return targetAddr[0] ? Cause::Retrying : Cause::Searching;
+}
 bool enabled() { return btOn; }
 
 void setEnabled(bool on) {

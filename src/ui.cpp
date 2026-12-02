@@ -241,18 +241,23 @@ int currentPersona() {  // same lazy pick-up drawHome() used to do (phase 0 hois
 // so the key always describes what is on the panel.
 char homeKey[128] = "";  // "" = unknown: first tick adopts silently
 
+uint32_t bootMs = 0;  // boot grace: banner suppressed for the first seconds (plan D2)
+bool bannerSuppressed() { return millis() - bootMs < 10000; }
+
 void updateHomeKey(char* key, size_t n) {
   char bleBuf[64], batBuf[64];
   ble::statusText(bleBuf, sizeof(bleBuf));
   battery::statusText(batBuf, sizeof(batBuf));
-  snprintf(key, n, "p%d s%lu w%lu a%lu|%s|%s|%s", currentPersona(),
+  snprintf(key, n, "p%d s%lu w%lu a%lu|c%d so%d g%d|%s|%s|%s", currentPersona(),
            (unsigned long)practice::sessionMinutes(),
            (unsigned long)practice::week(currentPersona()),
-           (unsigned long)practice::allTime(currentPersona()), bleBuf, batBuf, notice);
+           (unsigned long)practice::allTime(currentPersona()),
+           (int)practice::clockValid(), (int)practice::inSession(),
+           (int)bannerSuppressed(), bleBuf, batBuf, notice);
 }
 
 void paintHome() {
-  ui_draw::drawHome(currentPersona(), notice);
+  ui_draw::drawHome(currentPersona(), notice, bannerSuppressed());
   updateHomeKey(homeKey, sizeof(homeKey));
 }
 
@@ -321,6 +326,7 @@ void mainTap(int16_t x, int16_t y) {
 namespace ui {
 
 bool begin(bool baseline) {
+  bootMs = millis();
   papyrix::board::selectPanel(papyrix::board::HardwareIdentity::instance());
   const auto init = display.begin();
   if (init != Panel::InitResult::Ok) {
@@ -375,7 +381,7 @@ void tick() {
     updateHomeKey(key, sizeof(key));
     if (strcmp(key, homeKey) != 0) {
       strlcpy(homeKey, key, sizeof(homeKey));
-      ui_draw::drawHome(currentPersona(), notice);
+      ui_draw::drawHome(currentPersona(), notice, bannerSuppressed());
       Serial.println("home repaint (state changed)");
       requestRefresh();
     }
@@ -421,12 +427,13 @@ void dumpFb() {
   char buf[64];
   ble::statusText(buf, sizeof(buf));
   Serial.printf("fbenv persona=%d voice=%d layer=%d notice=%d bpm=%d beats=%u running=%d "
-                "session=%lu week=%lu all=%lu ble='%s'\n",
+                "session=%lu week=%lu all=%lu cv=%d so=%d ble='%s'\n",
                 currentPersona(), selectedVoice, activeLayer, (int)(notice[0] != 0),
                 metronome::bpm(), metronome::beatsPerBar(), (int)metronome::running(),
                 (unsigned long)practice::sessionMinutes(),
                 (unsigned long)practice::week(currentPersona()),
-                (unsigned long)practice::allTime(currentPersona()), buf);
+                (unsigned long)practice::allTime(currentPersona()),
+                (int)practice::clockValid(), (int)practice::inSession(), buf);
   battery::statusText(buf, sizeof(buf));
   Serial.printf("fbbat '%s'\n", buf);
   if (!fb) {

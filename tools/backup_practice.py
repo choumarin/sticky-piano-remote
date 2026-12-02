@@ -34,23 +34,22 @@ def main(outdir):
     if "practice-backup end" not in text:
         sys.exit("no complete backup response — is the device on and quiet?")
     lines = [l for l in text.splitlines() if re.match(r"^(practice-backup|pb |sel )", l)]
-    path = os.path.join(outdir, f"practice-{datetime.datetime.now():%Y%m%d-%H%M%S}.txt")
-    open(path, "w").write("\n".join(lines) + "\n")
-    print(f"backup saved: {path} ({len(lines)} lines)")
-    # restore command, ready to paste over serial if ever needed
-    blobs = []
-    sel = "0"
+    blobs, sel = [], "0"
     for l in lines:
         m = re.match(r"pb (\d) ([0-9a-f]{32})$", l.strip())
         if m:
             blobs.append((int(m.group(1)), m.group(2)))
         else:
-            s = re.match(r"sel (\d+)", l)
+            s = re.match(r"sel (\d+)$", l.strip())
             if s:
                 sel = s.group(1)
     blobs.sort()
-    cmd = "restorepractice " + "".join(b for _, b in blobs) + f" sel {sel}"
-    print(f"restore command (device must be session-free):\n  {cmd}")
+    restore_line = "restorepractice " + "".join(b for _, b in blobs) + f" sel {sel}"
+    path = os.path.join(outdir, f"practice-{datetime.datetime.now():%Y%m%d-%H%M%S}.txt")
+    open(path, "w").write("\n".join(lines) + "\n"
+                          + f"# recovery (device, session-free): {restore_line}\n")
+    print(f"backup saved: {path} ({len(lines)} lines)")
+    print(f"restore command (device must be session-free):\n  {restore_line}")
 
 
 if __name__ == "__main__":

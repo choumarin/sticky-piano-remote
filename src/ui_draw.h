@@ -39,7 +39,7 @@ void drawBox(int16_t x, int16_t y, int16_t w, int16_t h, const char* label, bool
 void drawVoice(int i, bool selected, int activeLayer);
 void drawBar();                                     // metronome row + footer
 void drawMain(int selectedVoice, int activeLayer);  // full settings screen
-void drawHome(int persona, const char* notice);     // full practice home
+void drawHome(int persona, const char* notice, bool suppressBanner = false);
 void drawFooter(const char* notice = nullptr);
 
 }  // namespace ui_draw

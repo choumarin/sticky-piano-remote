@@ -10,6 +10,19 @@ namespace ble {
 
 enum class State : uint8_t { Off, Idle, Connecting, Connected, Scanning };
 
+// Collapsed availability for the Practice banner (docs/PLAN.md phase 2):
+// reason-level, stable within a retry loop — Connecting/Connecting and
+// Idle-retry collapse to the same banner content, Connecting/Retrying
+// both render "Is the piano on?".
+enum class Cause : uint8_t {
+  Off,          // radio switched off (BT screen)
+  Searching,    // looking for any piano (no remembered device / scanning)
+  Connecting,   // active connect attempt
+  Retrying,     // remembered device, retry loop (piano off / WIDI busy)
+  NotConnected, // manual: disconnected via the BT screen, nothing picked
+  Connected,
+};
+
 struct Device {
   char addr[18];
   uint8_t addrType;
@@ -25,6 +38,7 @@ void begin();
 
 State state();
 bool connected();
+Cause cause();  // collapsed availability (read-time; never cached, see PLAN phase 2)
 bool enabled();
 void setEnabled(bool on);  // persisted
 bool scanDone();           // at least one scan completed

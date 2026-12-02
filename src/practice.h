@@ -17,6 +17,7 @@ int selectedPersona();            // -1 = nobody
 uint32_t sessionMinutes();        // live display value (this session)
 uint32_t week(int persona);       // this week's minutes
 uint32_t allTime(int persona);    // all-time minutes
+bool inSession();                 // a session is open (held minutes live in RAM)
 bool clockValid();                // false: nothing accrues, chip says "clock not set"
 
 void powerOffFlush();             // credit + store (called before deep sleep)

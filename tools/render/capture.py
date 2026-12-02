@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Drive the device serial console: per screen state, paint + dumpfb capture."""
+import os
 import subprocess
 import sys
 import time
@@ -11,6 +12,7 @@ STATES = [("persona0", "persona 0"), ("noone", "noone"), ("main", "main")]  # na
 
 
 def main(outdir):
+    os.makedirs(outdir, exist_ok=True)
     ser = serial.Serial(PORT, BAUD, timeout=1)
     time.sleep(0.2)
     ser.reset_input_buffer()

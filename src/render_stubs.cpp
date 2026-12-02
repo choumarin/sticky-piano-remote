@@ -29,7 +29,8 @@ long envNum(const char* key, long fallback) {
 namespace ble {
 
 State state() { return State::Connected; }
-bool connected() { return envNum("BLE_CONNECTED", 1) != 0; }
+Cause cause() { return static_cast<Cause>(envNum("CAUSE", 5)); }
+bool connected() { return cause() == Cause::Connected; }  // one source of truth
 void statusText(char* buf, size_t n) {
   snprintf(buf, n, "%s", envStr("BLE_TEXT", "Connected: WIDI Master"));
 }
@@ -57,5 +58,7 @@ namespace practice {
 uint32_t sessionMinutes() { return static_cast<uint32_t>(envNum("SESSION_MIN", 4)); }
 uint32_t week(int) { return static_cast<uint32_t>(envNum("WEEK_MIN", 0)); }
 uint32_t allTime(int) { return static_cast<uint32_t>(envNum("ALL_MIN", 0)); }
+bool inSession() { return envNum("SESSION_OPEN", 1) != 0; }
+bool clockValid() { return envNum("CLOCK_VALID", 1) != 0; }
 
 }  // namespace practice

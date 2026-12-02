@@ -150,7 +150,69 @@ void drawMain(int selectedVoice, int activeLayer) {
 
 // ---- Home screen: personas, session timer, week/all-time ----------------------
 
-void drawHome(int persona, const char* notice) {
+namespace {
+
+// Banner copy (approved table, docs/PLAN.md phase 2): clock-invalid wins,
+// an open session becomes "Session paused" with its held minutes, all other
+// disconnections spell out their cause. No serial-command jargon on-screen.
+void bannerCopy(char* headline, size_t hcap, char* sub1, size_t s1cap, char* sub2,
+                size_t s2cap) {
+  if (!practice::clockValid()) {
+    snprintf(headline, hcap, "Clock not set");
+    snprintf(sub1, s1cap, "Set the clock from a computer");
+    sub2[0] = 0;
+    return;
+  }
+  const ble::Cause cause = ble::cause();
+  const char* causeSub =
+      cause == ble::Cause::Off            ? "Turn Bluetooth on (BT button)"
+      : cause == ble::Cause::Searching    ? "Looking for the piano..."
+      : cause == ble::Cause::NotConnected ? "Tap BT to pick a device"
+                                          : "Is the piano on?";  // Connecting/Retrying
+  const bool held = practice::inSession() && practice::sessionMinutes() > 0;
+  if (held) {
+    char heldBuf[24];
+    snprintf(heldBuf, sizeof(heldBuf), "Held at %lu minutes",
+             (unsigned long)practice::sessionMinutes());
+    zclean(heldBuf);
+    snprintf(headline, hcap, "Session paused");
+    snprintf(sub1, s1cap, "%s", heldBuf);
+    snprintf(sub2, s2cap, "%s", causeSub);
+  } else if (cause == ble::Cause::Off) {
+    snprintf(headline, hcap, "Bluetooth off");
+    snprintf(sub1, s1cap, "%s", causeSub);
+    sub2[0] = 0;
+  } else {
+    snprintf(headline, hcap, "Not connected");
+    snprintf(sub1, s1cap, "%s", causeSub);
+    sub2[0] = 0;
+  }
+}
+
+// Bordered box with an inverted title strip (plan §3 geometry: 200..600 x
+// 220..352 — clears the tiles below y=198 and the stats row at y=376; white
+// body, so FAST-refresh ghosting stays clean).
+void drawBannerBox(const char* headline, const char* sub1, const char* sub2) {
+  const int16_t X0 = 200, Y0 = 220, X1 = 600, Y1 = 352;
+  gfx().fillRect(X0, Y0, X1 - X0, Y1 - Y0, kWhite);
+  gfx().drawRoundRect(X0, Y0, X1 - X0, Y1 - Y0, 8, kBlack);
+  gfx().drawRoundRect(X0 + 3, Y0 + 3, X1 - X0 - 6, Y1 - Y0 - 6, 6, kBlack);
+  const int16_t tY0 = Y0 + 8, tH = 44;
+  gfx().fillRect(X0 + 6, tY0, (X1 - X0) - 12, tH, kBlack);
+  drawText((int16_t)(X0 + ((X1 - X0) - (int)strlen(headline) * 24) / 2), tY0 + 8, 4,
+           headline, kWhite);
+  int16_t y = tY0 + tH + 14;
+  if (sub1[0]) {
+    drawText((int16_t)(X0 + ((X1 - X0) - (int)strlen(sub1) * 12) / 2), y, 2, sub1);
+    y += 22;
+  }
+  if (sub2[0])
+    drawText((int16_t)(X0 + ((X1 - X0) - (int)strlen(sub2) * 12) / 2), y, 2, sub2);
+}
+
+}  // namespace
+
+void drawHome(int persona, const char* notice, bool suppressBanner) {
   gfx().fillRect(0, 0, 800, 480, kWhite);
   drawHeader("Practice", "Settings");
 
@@ -171,12 +233,21 @@ void drawHome(int persona, const char* notice) {
              sel ? kWhite : kBlack);
   }
 
-  if (persona >= 0) {
+  const bool armed = ble::cause() == ble::Cause::Connected && practice::clockValid();
+  char h[24], s1[40], s2[40];
+  if (!armed && !suppressBanner) {
+    // unmissable: the counter zone spells out WHY nothing will be counted
+    bannerCopy(h, sizeof(h), s1, sizeof(s1), s2, sizeof(s2));
+    drawBannerBox(h, s1, s2);
+  } else if (persona >= 0) {
     char buf[16];
     snprintf(buf, sizeof(buf), "%lu", (unsigned long)practice::sessionMinutes());
     zclean(buf);
     drawText((int16_t)((800 - strlen(buf) * 60) / 2), 222, 10, buf);
-    drawText((int16_t)((800 - 15 * 12) / 2), 316, 2, "session minutes");
+    // a closed total must not masquerade as a live count (plan §5)
+    const bool last = !practice::inSession() && practice::sessionMinutes() > 0;
+    drawText((int16_t)((800 - (int)strlen(last ? "last session" : "session minutes") * 12) / 2),
+             316, 2, last ? "last session" : "session minutes");
   } else {
     const char* hint = "Tap yourself to start tracking";
     drawText((int16_t)((800 - strlen(hint) * 12) / 2), 250, 2, hint);

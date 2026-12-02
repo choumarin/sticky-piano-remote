@@ -10,6 +10,7 @@ bool begin();   // backend init; returns the first validity check
 bool valid();   // true when the wall clock is known-good (VL clear, last read ok)
 bool read(int& year, int& month, int& day, int& hour, int& minute, int& second);
 bool set(int year, int month, int day, int hour, int minute, int second);
+void debugForceInvalid(bool on);  // test hook: read as invalid regardless of VL
 
 uint32_t dayIndex();   // whole days since 2000-01-01 (from the last read)
 uint32_t weekIndex();  // Monday-based weeks: (dayIndex + 3) / 7
