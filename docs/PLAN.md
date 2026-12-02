@@ -261,6 +261,18 @@ this week   O minutes    all time   O minutes   <- stats row, minutes only
 
 ## 10. Deferred to v1.1+ (explicit, re-addable without data-model changes)
 
+- **Partial-window screen updates (researched 2026-12, parked)**: the vendored
+  driver has an experimental `displayWindow(x, y, w, h)` — a real regional
+  update for the SSD1677 (our panel): byte-aligned x/w, valid baseline (boot
+  FULL sets it), no grayscale. Never exercised on our unit; the stale
+  HARDWARE.md "falls back to full-frame" note applies to the SSD2677 variant.
+  Would turn notices / dot edges / metronome start-stop into quiet local
+  touch-ups (~250–450 ms, no full-screen flash) once proven. First step when
+  picked up: `rectdemo` serial experiment (toggle glyph bits, timing, ghosting
+  over N blinks, FULL_REFRESH recovery), then a `ui::refreshRect()` wrapper for
+  small dynamic elements. E-ink "blink" is physiologically grainy (~1 Hz max,
+  ghosting); the shipped counting-glyph appearance (<0.5 s after first note)
+  already covers the immediacy need.
 - **A way to reset counters** (user-requested): in-UI reset (hold persona tile
   2 s → confirm) or the `tools/` serial wipe (`wipepractice` exists already).
 - **On-device time setting** (user-requested — the device must be
