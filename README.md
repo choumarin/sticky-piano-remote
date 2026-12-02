@@ -49,8 +49,10 @@ practice tracking built in.
 ![Practice home screen](docs/mockups/2_home_dragon_midweek.png)
 ![Settings screen](docs/mockups/5_settings.png)
 
-Rendered previews of both screens (sample values; on the device the fonts are
-the panel's chunky bitmap font).
+Screens — rendered by the host harness from the actual firmware drawing code
+(`pio run -e render`), byte-verified against the device panel via the `dumpfb`
+serial command. Sample values are shown; the panel draws them with its chunky
+bitmap font exactly as rendered here.
 
 Battery life is about **12 hours** of use (measured 60 mA connected and idle).
 Turned off, it draws ~0.5 mA (the e-ink holds its image; the hourly battery
@@ -111,8 +113,13 @@ diagnostics; the practice timer only records while the clock is valid):
 | `clockset YYYY-MM-DD HH:MM:SS` | Set the PCF8563 wall clock (needed once — see Using it) |
 | `dumppractice` | Week/all-time minutes per persona |
 | `dumpble` / `dumpstate` | Clock, BLE link and practice internals |
+| `backuppractice` | Dump all buckets + selection, incl. its recovery line — **run before flashing** |
+| `restorepractice <hex> [sel N]` | Write a backup back (validated; session must be closed) |
 | `dumpfb` | Framebuffer hex + paint inputs; byte-verify the host render harness (docs/HARDWARE.md has the fb layout) |
-| `wipepractice` | Reset all practice counters |
+| `paint <state>` | Repaint remotely: `home` `noone` `main` `persona <0-5>` (debug/CI) |
+| `btoff` / `bton` | Bluetooth radio off/on (certification; persisted like the BT screen) |
+| `clockinvalidate` | RTC test hook: reads invalid until the next `clockset` |
+| `wipepractice` | Reset all practice counters (destructive) |
 
 ## Project layout
 

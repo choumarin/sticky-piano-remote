@@ -126,17 +126,36 @@ footer (same)
 - The status footer is present on settings too (review note: user asked for
   the status line in the settings menu).
 
-### Home layout (current implementation: see `docs/mockups/` renders)
+### Home layout (current implementation: certified harness renders)
 
 ```
 [P1] [P2] [P3] [P4] [P5] [P6]   <- persona tiles, 124x128, icon + persona name
-         23                     <- THIS SESSION, big numerals
-  session minutes
+         23                     <- THIS SESSION, big numerals; label "last
+  session minutes                  session" once the session closed
 this week   O minutes    all time   O minutes   <- stats row, minutes only
-[notice row]
+[banner box when tracking unavailable]
 [status footer]
 ```
 
+- **Availability banner (phase 2)**: whenever counting cannot happen
+  (`ble::cause() != Connected` or the clock is invalid), the session counter
+  zone is replaced by a bordered box with an inverted title strip,
+  200..600 x 220..352 — clear of the tiles and stats rows:
+  - disconnected, idle: "Not connected" + cause line ("Is the piano on?" /
+    "Looking for the piano..." / "Tap BT to pick a device")
+  - disconnected with an open session: "Session paused" + "Held at N minutes"
+    + cause line — the frozen number stays visible
+  - radio off: "Bluetooth off" + "Turn Bluetooth on (BT button)"
+  - clock invalid (wins over everything): "Clock not set" + "Set the clock
+    from a computer"
+  - with no persona selected the banner also replaces the "Tap yourself"
+    hint: banner wins whenever unavailable.
+- Repaints are key-driven ("rendered-state key" = persona + displayed
+  minutes + footer strings + clock/session state + playing edges); the BLE
+  retry loop never dirties the screen (statusText is retry-stable).
+- **Boot grace:** ~10 s after boot the banner is suppressed so healthy boots
+  keep the two-flash cadence; it appears at grace expiry when genuinely
+  disconnected.
 - Session display cadence: whole minutes; refresh when the displayed value
   changes while playing (≈ once/min during practice), never when idle. The
   flash-per-minute trade-off is explicit; 5-minute granularity is a constant
@@ -222,9 +241,16 @@ this week   O minutes    all time   O minutes   <- stats row, minutes only
 
 - Notice mechanism unchanged (single slot, auto-expiring, partial refresh,
   priority notice > BLE state; BLE text truncated to remaining width).
-- Any state where recording was gated or a mis-attribution risk exists is
-  communicated by a home-screen notice (redirect offer, clock-not-set,
-  new-day reminder); the footer status line stays pure status.
+- **Availability states use the home banner (phase 2), not notices:** the
+  banner is the primary signal for "tracking unavailable" (link down, radio
+  off, clock invalid); the footer stays pure status unless a notice is set.
+  Known limitations: acoustic-only and silent/headphones-unplugged modes are
+  indistinguishable from "not playing" (link up, zero MIDI) — the banner
+  covers link-level unavailability only.
+- The ~s debounce on availability changes protects against *link flap*
+  (connect/lost within seconds); retry churn is neutralized by the collapse
+  of Connecting/Retrying in `ble::statusText`/`ble::cause()` and the rendered-
+  state key — do NOT "fix" redraw frequency by widening the debounce.
 - No user UI in the status line, per decision.
 
 ## 9. PII policy
