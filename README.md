@@ -110,7 +110,8 @@ diagnostics; the practice timer only records while the clock is valid):
 |---|---|
 | `clockset YYYY-MM-DD HH:MM:SS` | Set the PCF8563 wall clock (needed once — see Using it) |
 | `dumppractice` | Week/all-time minutes per persona |
-| `dumpclock` / `dumpble` / `dumpstate` | Clock, BLE link and practice internals |
+| `dumpble` / `dumpstate` | Clock, BLE link and practice internals |
+| `dumpfb` | Framebuffer hex + paint inputs; byte-verify the host render harness (docs/HARDWARE.md has the fb layout) |
 | `wipepractice` | Reset all practice counters |
 
 ## Project layout
@@ -134,6 +135,8 @@ lib/              display/board support from papyrix-reader (MIT, see lib/README
 tools/
   widi_voice.py   laptop BLE-MIDI test tool (scan, monitor, voices, metronome)
   gen_icons.py    regenerates src/persona_art.h from game-icons.net SVGs
+  render/         device-faithful mockups: native harness (pio run -e render)
+                  + fbdump2pbm/pbm2png converters (dumpfb certification)
 docs/
   PROTOCOL.md     WIDI + piano MIDI facts (verified)
   HARDWARE.md     reTerminal Sticky notes, driver changes, power measurements

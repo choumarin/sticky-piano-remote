@@ -58,6 +58,8 @@ static void handleCommand(const String& cmd) {
     for (int i = 0; i < 6; i++)
       Serial.printf("persona %d: week %lu min, all time %lu min\n", i,
                     (unsigned long)practice::week(i), (unsigned long)practice::allTime(i));
+  } else if (cmd == "dumpfb") {
+    ui::dumpFb();  // huge hex line: echoing it back would double the output
   }
 }
 
@@ -67,7 +69,7 @@ static void serialConsole() {
     const char c = static_cast<char>(Serial.read());
     if (c == '\n' || c == '\r') {
       if (cmd.length()) {
-        Serial.println(">" + cmd);
+        if (cmd != "dumpfb") Serial.println(">" + cmd);  // quiet for the 96 KB hex dump
         handleCommand(cmd);
         cmd = "";
       }

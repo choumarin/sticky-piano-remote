@@ -391,6 +391,37 @@ void showNotice(const char* text, uint32_t forMs) {
   if (screen == Screen::Main) ui_draw::drawBar(), requestRefresh();
 }
 
+// Ground truth for the render harness: paints are only "device-faithful" if
+// this framebuffer matches the harness output byte for byte (docs/PLAN.md
+// phase 0). Prints the current paint inputs first so the harness stubs can be
+// configured to the same state, then the raw 48000-byte buffer as hex (no
+// echo on the command; single line for easy capture).
+void dumpFb() {
+  char buf[64];
+  ble::statusText(buf, sizeof(buf));
+  Serial.printf("fbenv persona=%d voice=%d layer=%d notice=%d bpm=%d beats=%u running=%d "
+                "session=%lu week=%lu all=%lu ble='%s'\n",
+                currentPersona(), selectedVoice, activeLayer, (int)(notice[0] != 0),
+                metronome::bpm(), metronome::beatsPerBar(), (int)metronome::running(),
+                (unsigned long)practice::sessionMinutes(),
+                (unsigned long)practice::week(currentPersona()),
+                (unsigned long)practice::allTime(currentPersona()), buf);
+  battery::statusText(buf, sizeof(buf));
+  Serial.printf("fbbat '%s'\n", buf);
+  if (!fb) {
+    Serial.println("fbhex  (no framebuffer)");
+    return;
+  }
+  Serial.print("fbhex ");
+  static char hex[257];
+  for (int i = 0; i < 100 * 480; i += 128) {  // chunked writes keep the UART happy
+    for (int j = 0; j < 128 && i + j < 100 * 480; j++)
+      snprintf(hex + j * 2, 3, "%02x", fb[i + j]);
+    Serial.print(hex);
+  }
+  Serial.println();
+}
+
 void showOffScreen(bool idle, int percent) {
   auto& gfx = ui_draw::gfx();
   gfx.fillRect(0, 0, 800, 480, kWhite);

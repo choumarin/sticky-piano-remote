@@ -12,6 +12,7 @@ void tick();                       // apply sync/status changes, refresh the pan
 // "Off" picture + battery bar + panel deep sleep (before power::deepSleep).
 // percent < 0 means the gauge is unreadable: plain "Off" picture.
 void showOffScreen(bool idle, int percent = -1);
-void showNotice(const char* text, uint32_t forMs);  // temporary text in the status line
+void showNotice(const char* text, uint32_t forMs);
+void dumpFb();  // serial diagnostics: framebuffer hex + rendering env  // temporary text in the status line
 
 }  // namespace ui
