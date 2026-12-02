@@ -232,6 +232,30 @@ int currentPersona() {  // same lazy pick-up drawHome() used to do (phase 0 hois
   return persona;
 }
 
+// Rendered-state key (phase 1 of docs/PLAN.md): the Home screen repaints only
+// when something VISIBLE changes — persona, displayed minutes, the footer
+// strings or a notice — never on raw BLE flag churn (that was a full-panel
+// refresh every ~3 s while the WIDI retry loop ran, i.e. whenever the piano
+// was off). ble::statusText is retry-stable by design; battery::statusText
+// changes at most per gauge poll. All Home repaints funnel through paintHome()
+// so the key always describes what is on the panel.
+char homeKey[128] = "";  // "" = unknown: first tick adopts silently
+
+void updateHomeKey(char* key, size_t n) {
+  char bleBuf[64], batBuf[64];
+  ble::statusText(bleBuf, sizeof(bleBuf));
+  battery::statusText(batBuf, sizeof(batBuf));
+  snprintf(key, n, "p%d s%lu w%lu a%lu|%s|%s|%s", currentPersona(),
+           (unsigned long)practice::sessionMinutes(),
+           (unsigned long)practice::week(currentPersona()),
+           (unsigned long)practice::allTime(currentPersona()), bleBuf, batBuf, notice);
+}
+
+void paintHome() {
+  ui_draw::drawHome(currentPersona(), notice);
+  updateHomeKey(homeKey, sizeof(homeKey));
+}
+
 void homeTap(int16_t x, int16_t y) {
   if (x >= kNavBoxX && x < kNavBoxX + kNavBoxW && y < kNavBoxY + kNavBoxH) {
     screen = Screen::Main;
@@ -246,7 +270,7 @@ void homeTap(int16_t x, int16_t y) {
         if (persona != i) {
           persona = i;
           practice::setPersona(i);  // credits the old session, starts fresh
-          ui_draw::drawHome(currentPersona(), notice);
+          paintHome();
           requestRefresh(true);
         }
         return;
@@ -274,7 +298,7 @@ void barTap(int16_t x) {
 void mainTap(int16_t x, int16_t y) {
   if (x >= kNavBoxX && x < kNavBoxX + kNavBoxW && y < kNavBoxH) {  // home
     screen = Screen::Home;
-    ui_draw::drawHome(currentPersona(), notice);
+    paintHome();
     requestRefresh(true);
     return;
   }
@@ -306,7 +330,7 @@ bool begin(bool baseline) {
   fb = display.getFrameBuffer();  // only valid after begin()
   ui_draw::bindFrameBuffer(fb);
   if (baseline) {
-    ui_draw::drawHome(currentPersona(), notice);
+    paintHome();                                 // seeds the rendered-state key
     display.displayBuffer(Panel::FULL_REFRESH);  // clean baseline
   }
   papyrix::hal::stickyFastTemp = 0x19;          // fixed 25 C enables the keep-powered path
@@ -338,24 +362,21 @@ void tick() {
   }
 
   if (screen == Screen::Home) {
-    // Session timer + persona tiles (state lives in practice.cpp).
-    bool dirty = false;
-    if (ble::takeChanged()) dirty = true;
-    static uint32_t drawnMin = 1;
-    const uint32_t curMin = practice::sessionMinutes();
-    if (curMin != drawnMin) dirty = true;  // per-minute refresh while playing (§13 of PLAN.md)
-    drawnMin = curMin;
+    // Session timer + persona tiles (state lives in practice.cpp). Redraws are
+    // key-driven: only visible changes repaint (phase 1, docs/PLAN.md).
     static uint32_t lastBatteryMs = 0;
-    if (millis() - lastBatteryMs > 60000) {
+    if (millis() - lastBatteryMs > 60000) {  // keep the gauge data fresh
       lastBatteryMs = millis();
-      if (battery::update()) dirty = true;
+      battery::update();
     }
-    if (notice[0] && (int32_t)(millis() - noticeUntilMs) > 0) {
-      notice[0] = 0;
-      dirty = true;
-    }
-    if (dirty) {
+    if (notice[0] && (int32_t)(millis() - noticeUntilMs) > 0) notice[0] = 0;
+
+    char key[128];
+    updateHomeKey(key, sizeof(key));
+    if (strcmp(key, homeKey) != 0) {
+      strlcpy(homeKey, key, sizeof(homeKey));
       ui_draw::drawHome(currentPersona(), notice);
+      Serial.println("home repaint (state changed)");
       requestRefresh();
     }
   }
@@ -431,17 +452,19 @@ void paintDebug(const char* what) {
     ui_draw::drawMain(selectedVoice, activeLayer);
   } else if (strcmp(what, "home") == 0) {
     screen = Screen::Home;
-    ui_draw::drawHome(currentPersona(), notice);
+    paintHome();
   } else if (strcmp(what, "noone") == 0) {
     screen = Screen::Home;
-    ui_draw::drawHome(-1, notice);
+    persona = -1;
+    personaSynced = true;  // keep the debug override; a later paint re-syncs
+    paintHome();
   } else {
     int i = -1;
     if (sscanf(what, "persona %d", &i) == 1 && i >= 0 && i < kPersonaCount) {
       persona = i;
       practice::setPersona(i);  // same path as a tile tap (credits old session)
       screen = Screen::Home;
-      ui_draw::drawHome(currentPersona(), notice);
+      paintHome();
     } else {
       Serial.println("paint: home | noone | main | persona <0-5>");
       return;

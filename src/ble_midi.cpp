@@ -337,7 +337,10 @@ void statusText(char* buf, size_t n) {
   switch (st) {
     case State::Off: snprintf(buf, n, "Bluetooth off"); break;
     case State::Scanning: snprintf(buf, n, "Scanning..."); break;
-    case State::Connecting: snprintf(buf, n, "Connecting to %s...", targetName); break;
+    // Connecting and Idle-retry render identically on purpose: the 3 s retry
+    // cycle would otherwise flap these strings and dirty every screen that
+    // shows the status line (the home repaint storm; see docs/PLAN.md phase 1)
+    case State::Connecting: snprintf(buf, n, "Not connected (retrying %s)", targetName); break;
     case State::Connected: snprintf(buf, n, "Connected: %s", targetName); break;
     default:
       if (autoConnect && !targetAddr[0]) snprintf(buf, n, "Looking for a BLE-MIDI device...");
