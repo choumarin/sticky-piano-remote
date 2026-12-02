@@ -60,6 +60,8 @@ static void handleCommand(const String& cmd) {
                     (unsigned long)practice::week(i), (unsigned long)practice::allTime(i));
   } else if (cmd == "dumpfb") {
     ui::dumpFb();  // huge hex line: echoing it back would double the output
+  } else if (cmd.startsWith("paint ")) {
+    ui::paintDebug(cmd.c_str() + 6);
   }
 }
 

@@ -29,7 +29,7 @@ long envNum(const char* key, long fallback) {
 namespace ble {
 
 State state() { return State::Connected; }
-bool connected() { return true; }
+bool connected() { return envNum("BLE_CONNECTED", 1) != 0; }
 void statusText(char* buf, size_t n) {
   snprintf(buf, n, "%s", envStr("BLE_TEXT", "Connected: WIDI Master"));
 }

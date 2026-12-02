@@ -422,6 +422,34 @@ void dumpFb() {
   Serial.println();
 }
 
+// Serial-driven repaint, equivalent to a tap for the render certification
+// (the agent can capture dumps but cannot touch the panel). Also handy to
+// redraw after live state changes during diagnostics.
+void paintDebug(const char* what) {
+  if (strcmp(what, "main") == 0) {
+    screen = Screen::Main;
+    ui_draw::drawMain(selectedVoice, activeLayer);
+  } else if (strcmp(what, "home") == 0) {
+    screen = Screen::Home;
+    ui_draw::drawHome(currentPersona(), notice);
+  } else if (strcmp(what, "noone") == 0) {
+    screen = Screen::Home;
+    ui_draw::drawHome(-1, notice);
+  } else {
+    int i = -1;
+    if (sscanf(what, "persona %d", &i) == 1 && i >= 0 && i < kPersonaCount) {
+      persona = i;
+      practice::setPersona(i);  // same path as a tile tap (credits old session)
+      screen = Screen::Home;
+      ui_draw::drawHome(currentPersona(), notice);
+    } else {
+      Serial.println("paint: home | noone | main | persona <0-5>");
+      return;
+    }
+  }
+  requestRefresh(false);
+}
+
 void showOffScreen(bool idle, int percent) {
   auto& gfx = ui_draw::gfx();
   gfx.fillRect(0, 0, 800, 480, kWhite);
