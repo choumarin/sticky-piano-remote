@@ -239,26 +239,38 @@ int currentPersona() {  // same lazy pick-up drawHome() used to do (phase 0 hois
 // was off). ble::statusText is retry-stable by design; battery::statusText
 // changes at most per gauge poll. All Home repaints funnel through paintHome()
 // so the key always describes what is on the panel.
-char homeKey[128] = "";  // "" = unknown: first tick adopts silently
+char homeKey[256] = "";  // worst case ~180 chars (long notices); never truncate
 
 uint32_t bootMs = 0;  // boot grace: banner suppressed for the first seconds (plan D2)
 bool bannerSuppressed() { return millis() - bootMs < 10000; }
 
-void updateHomeKey(char* key, size_t n) {
+// The counting-dot state (docs/PLAN.md §10): a "piano heard recently" cue on
+// its own 45 s hold — longer than the 15 s counting window, so mid-session
+// pauses don't flicker it, and never a claim about what has been banked.
+bool playingNow() {
+  const uint32_t last = ble::lastPlayTick();
+  return last && millis() - last < cfg::kCountingHoldMs;
+}
+
+// One evaluation per pass: banner suppression and the counting dot arrive as
+// parameters everywhere (key + paint must agree; re-deriving between them
+// would straddle a window and drift the key from the panel — phase-1 rule).
+void updateHomeKey(char* key, size_t n, bool suppress, bool playing) {
   char bleBuf[64], batBuf[64];
   ble::statusText(bleBuf, sizeof(bleBuf));
   battery::statusText(batBuf, sizeof(batBuf));
-  snprintf(key, n, "p%d s%lu w%lu a%lu|c%d so%d g%d|%s|%s|%s", currentPersona(),
+  snprintf(key, n, "p%d s%lu w%lu a%lu|c%d so%d g%d n%d|%s|%s|%s", currentPersona(),
            (unsigned long)practice::sessionMinutes(),
            (unsigned long)practice::week(currentPersona()),
            (unsigned long)practice::allTime(currentPersona()),
            (int)practice::clockValid(), (int)practice::inSession(),
-           (int)bannerSuppressed(), bleBuf, batBuf, notice);
+           (int)suppress, (int)playing, bleBuf, batBuf, notice);
 }
 
 void paintHome() {
-  ui_draw::drawHome(currentPersona(), notice, bannerSuppressed());
-  updateHomeKey(homeKey, sizeof(homeKey));
+  const bool suppress = bannerSuppressed(), playing = playingNow();
+  ui_draw::drawHome(currentPersona(), notice, suppress, playing);
+  updateHomeKey(homeKey, sizeof(homeKey), suppress, playing);
 }
 
 void homeTap(int16_t x, int16_t y) {
@@ -377,11 +389,14 @@ void tick() {
     }
     if (notice[0] && (int32_t)(millis() - noticeUntilMs) > 0) notice[0] = 0;
 
-    char key[128];
-    updateHomeKey(key, sizeof(key));
+    // single evaluation per pass — see updateHomeKey comment above
+    const bool suppress = bannerSuppressed();
+    const bool playing = playingNow();
+    char key[256];
+    updateHomeKey(key, sizeof(key), suppress, playing);
     if (strcmp(key, homeKey) != 0) {
       strlcpy(homeKey, key, sizeof(homeKey));
-      ui_draw::drawHome(currentPersona(), notice, bannerSuppressed());
+      ui_draw::drawHome(currentPersona(), notice, suppress, playing);
       Serial.println("home repaint (state changed)");
       requestRefresh();
     }

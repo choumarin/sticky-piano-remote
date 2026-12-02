@@ -261,6 +261,16 @@ this week   O minutes    all time   O minutes   <- stats row, minutes only
 
 ## 10. Deferred to v1.1+ (explicit, re-addable without data-model changes)
 
+- **"Counting" indicator (user-requested — SHIPPED 2026-12-01)**: a large
+  eighth-note glyph (9x14 art scaled 5x, numeral height) drawn immediately
+  left of the big session counter when the piano is being heard; disappears
+  45 s after the last note (`cfg::kCountingHoldMs`, decoupled from the 15 s
+  counting window so mid-session pauses don't flicker it). Repaints are
+  edge-triggered via the rendered-state key; `playingNow()` is evaluated once
+  per pass and passed to both key and paint. Certified on device: dot-off
+  armed state and live dot-on (fresh note, open session, 0 minutes on the
+  counter) both byte-identical to the render harness. Keep the wording "the
+  piano is being heard" — the glyph does not claim what has been banked.
 - **Partial-window screen updates (researched 2026-12, parked)**: the vendored
   driver has an experimental `displayWindow(x, y, w, h)` — a real regional
   update for the SSD1677 (our panel): byte-aligned x/w, valid baseline (boot

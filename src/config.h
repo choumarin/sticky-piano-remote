@@ -62,6 +62,11 @@ inline constexpr int kMinBpm = 5, kMaxBpm = 500, kDefaultBpm = 80;  // piano's o
 // Turn off after this long without a tap, a button press or anything played on
 // the piano. A running metronome or a live BLE connection doesn't count.
 inline constexpr uint32_t kIdleOffMs = 10UL * 60 * 1000;
+// "Counting" dot: how long after the last piano Note-On it stays lit. Longer
+// than the 15 s counting window on purpose — it is a "the piano is being
+// heard" cue, not an accrual claim, and the hold keeps it from flickering
+// during natural mid-session pauses (docs/PLAN.md §10).
+inline constexpr uint32_t kCountingHoldMs = 45UL * 1000;
 
 // ---- Bluetooth ------------------------------------------------------------
 inline constexpr char kDeviceName[] = "Sticky Piano Remote";

@@ -43,8 +43,8 @@ int main(int argc, char** argv) {
   char path[256];
   ui_draw::bindFrameBuffer(fb);
 
-  if (persona >= 0) {  // armed home
-    ui_draw::drawHome(persona, "");
+  if (persona >= 0) {  // armed home (PLAYING=1 turns the counting dot on)
+    ui_draw::drawHome(persona, "", false, getenv("PLAYING") != nullptr);
     snprintf(path, sizeof(path), "%s/home_dragon.pbm", dir);
     writePbm(path);
   } else {  // nobody selected

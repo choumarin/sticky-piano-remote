@@ -48,6 +48,24 @@ const char* layerName(int program) {
   }
 }
 
+// "Counting" cue (docs/PLAN.md §10): a large eighth note drawn immediately
+// left of the big session number, at numeral height — the meter-running sign
+// where the eyes already are. Eighth-note glyph, 9x14, scaled 5x on draw.
+constexpr int16_t kNoteW = 9, kNoteH = 14;
+constexpr uint8_t kNoteGlyph[kNoteH * 2] = {
+    0x01, 0x00, 0x01, 0x80, 0x01, 0x80, 0x01, 0x00, 0x01, 0x00, 0x01, 0x80,
+    0x01, 0x80, 0x01, 0x00, 0x01, 0x00, 0x3D, 0x00, 0x7E, 0x00, 0xFF, 0x00,
+    0x7E, 0x00, 0x3C, 0x00,
+};
+
+void drawBitmapScaled(int16_t x, int16_t y, const uint8_t* bits, int16_t w, int16_t h,
+                      int16_t scale) {
+  for (int16_t yy = 0; yy < h; yy++)
+    for (int16_t xx = 0; xx < w; xx++)
+      if ((bits[yy * ((w + 7) / 8) + (xx >> 3)] >> (7 - (xx & 7))) & 1)
+        gfx().fillRect(x + xx * scale, y + yy * scale, scale, scale, kBlack);
+}
+
 // Render '0' as the letter 'O': the classic font's zero has a center dot.
 void zclean(char* s) {
   for (char* p = s; *p; p++)
@@ -212,7 +230,7 @@ void drawBannerBox(const char* headline, const char* sub1, const char* sub2) {
 
 }  // namespace
 
-void drawHome(int persona, const char* notice, bool suppressBanner) {
+void drawHome(int persona, const char* notice, bool suppressBanner, bool playingNow) {
   gfx().fillRect(0, 0, 800, 480, kWhite);
   drawHeader("Practice", "Settings");
 
@@ -248,6 +266,13 @@ void drawHome(int persona, const char* notice, bool suppressBanner) {
     const bool last = !practice::inSession() && practice::sessionMinutes() > 0;
     drawText((int16_t)((800 - (int)strlen(last ? "last session" : "session minutes") * 12) / 2),
              316, 2, last ? "last session" : "session minutes");
+    // counting cue: big note glyph left of the number, at numeral height
+    if (playingNow) {
+      constexpr int16_t kScale = 5;  // 45x70 px, exactly the numeral height
+      const size_t numW = strlen(buf) * 60;
+      const int16_t numX = (800 - numW) / 2;
+      drawBitmapScaled(numX - kNoteW * kScale - 16, 222, kNoteGlyph, kNoteW, kNoteH, kScale);
+    }
   } else {
     const char* hint = "Tap yourself to start tracking";
     drawText((int16_t)((800 - strlen(hint) * 12) / 2), 250, 2, hint);
