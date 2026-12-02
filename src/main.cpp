@@ -124,15 +124,21 @@ void setup() {
   if (power::chargeCheckWake()) chargeCheck();
   WiFi.mode(WIFI_OFF);
 
-  if (!ui::begin()) {
-    while (true) delay(1000);
-  }
+  // Modules first, then the boot baseline: the home screen reads persona,
+  // buckets, BLE status and battery — beginning them before ui::begin()
+  // makes the ONE baseline flash correct (a persona latched at this early
+  // point used to show "Tap yourself" while the tracker recorded the
+  // persisted persona, silently).
   battery::begin();
   ble::begin();
   touch::begin();
   metronome::begin();
-  practice::begin();  // loads the clock + persona buckets (after ble: Note-On ticks)
+  practice::begin();  // loads the clock + persona buckets
   power::begin();
+
+  if (!ui::begin()) {
+    while (true) delay(1000);
+  }
 
   char report[64];
   battery::printCheckSamples();   // drain timeline (silent when empty)
